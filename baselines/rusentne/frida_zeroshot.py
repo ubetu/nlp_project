@@ -1,4 +1,4 @@
-"""FRIDA Decisions V2 zero-shot on the labeled RuSentNE validation split."""
+"""FRIDA Decisions V2 zero-shot on a labeled RuSentNE split."""
 
 import argparse
 import json
@@ -50,6 +50,7 @@ QUESTION_E1B = {
     + E1_RULES,
 }
 QUESTIONS = {"e0": QUESTION, "e1": QUESTION_E1, "e1b": QUESTION_E1B}
+SPLITS = {"train": "train_data.csv", "validation": "validation_data_labeled.csv"}
 
 
 def request(row, question=QUESTION):
@@ -97,6 +98,7 @@ def score_batch(model, sequences, pad_id):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment", type=str.lower, choices=QUESTIONS, default="e0")
+    parser.add_argument("--split", choices=SPLITS, default="validation")
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--limit", type=int)
     parser.add_argument(
@@ -109,7 +111,7 @@ def main():
     )
     args = parser.parse_args()
     data = pd.read_csv(
-        ROOT / "data/rusentne/validation_data_labeled.csv",
+        ROOT / "data/rusentne" / SPLITS[args.split],
         sep="\t",
         nrows=args.limit,
         keep_default_na=False,
@@ -169,6 +171,7 @@ def main():
         )
         out = Path(__file__).parent / directory
         out.mkdir(exist_ok=True)
+        prefix = "" if args.split == "validation" else "train_"
         if args.experiment != "e0":
             config = {
                 "experiment": args.experiment,
@@ -179,11 +182,11 @@ def main():
                 "batch_size": args.batch_size,
                 "question": question,
             }
-            (out / "config.json").write_text(
+            (out / f"{prefix}config.json").write_text(
                 json.dumps(config, indent=2, ensure_ascii=False) + "\n"
             )
-        result.to_csv(out / "validation.tsv", sep="\t", index_label="row_id")
-        (out / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
+        result.to_csv(out / f"{args.split}.tsv", sep="\t", index_label="row_id")
+        (out / f"{prefix}metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
 
 
 if __name__ == "__main__":

@@ -76,3 +76,6 @@ uv run --python 3.12 --no-dev --extra frida python baselines/rusentne/frida_zero
 | FRIDA-Decisions-V2-1.8B zero-shot (MPS, batch size 16) | 34.66 | 50.79 |
 | FRIDA-Decisions-V2-1.8B E1 (MPS, batch size 16) | 40.21 | 54.09 |
 | FRIDA-Decisions-V2-1.8B E1b (MPS, batch size 16) | 43.78 | 56.63 |
+| FRIDA E2 (E1b с весами классов по train) | 47.55 | 57.31 |
+
+В E2 подобрали веса классов на train. [Результаты, график и команды для повторения E2](FRIDA.md#e2--подбор-весов-классов). Для повторного поиска достаточно сохранённых вероятностей E1b.

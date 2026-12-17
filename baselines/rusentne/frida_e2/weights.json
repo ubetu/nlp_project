@@ -1,0 +1,62 @@
+{
+  "negative": 2.273633946472027,
+  "neutral": 1.0,
+  "positive": 4.610745387195457,
+  "train_sha256": "9e808f4afd9e4ebeb08ba1a5c18dfb3510fbb89719d96bcdc68bb0dc77c8c6f0",
+  "train_rows": 6637,
+  "search": {
+    "grid": "geomspace",
+    "min": 0.125,
+    "max": 8.0,
+    "steps_per_axis": 401,
+    "objective": "f1_pn",
+    "tie_break": "minimum L2 norm of log weights",
+    "label_order": [
+      -1,
+      0,
+      1
+    ]
+  },
+  "train_before": {
+    "f1_pn": 0.47484508225780797,
+    "f1_macro": 0.5952326114369172,
+    "confusion_matrix": [
+      [
+        467,
+        514,
+        26
+      ],
+      [
+        333,
+        4142,
+        299
+      ],
+      [
+        40,
+        479,
+        337
+      ]
+    ]
+  },
+  "train_after": {
+    "f1_pn": 0.5083583516272064,
+    "f1_macro": 0.5995792187596944,
+    "confusion_matrix": [
+      [
+        596,
+        350,
+        61
+      ],
+      [
+        526,
+        3471,
+        777
+      ],
+      [
+        53,
+        282,
+        521
+      ]
+    ]
+  }
+}
