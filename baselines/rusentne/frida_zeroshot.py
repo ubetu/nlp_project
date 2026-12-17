@@ -51,6 +51,8 @@ QUESTION_E1B = {
 }
 FEW_SHOT = ("e3_fixed", "e3_dynamic")
 FIXED_IDS = (13, 50, 632)  # Samsung, Bloomberg, Армстронг
+BACKUP_IDS = (220, 14, 368)  # Same classes, different sentences
+CHUNK_SIZE = 64  # Qwen3.5 torch_chunk_gated_delta_rule
 QUESTIONS = {
     "e0": QUESTION,
     "e1": QUESTION_E1,
@@ -76,21 +78,32 @@ def request(row, question=QUESTION):
 
 
 def add_demonstrations(items, queries, experiment, device):
+    def key(text):
+        return " ".join(text.casefold().split())
+
     train = pd.read_csv(
         ROOT / "data/rusentne" / SPLITS["train"], sep="\t", keep_default_na=False
     )
     config = {"state_template": STATE_TEMPLATE, "demo_template": DEMO_TEMPLATE}
     if experiment == "e3_fixed":
-        ids = [FIXED_IDS] * len(queries)
+        # A training query may mention a different entity in a demo sentence.
+        fixed_keys = [key(train.sentence.iat[i]) for i in FIXED_IDS]
+        ids = [
+            tuple(
+                backup if demo == key(sentence) else idx
+                for idx, backup, demo in zip(
+                    FIXED_IDS, BACKUP_IDS, fixed_keys, strict=True
+                )
+            )
+            for sentence in queries.sentence
+        ]
         config["train_row_ids"] = FIXED_IDS
+        config["backup_row_ids"] = BACKUP_IDS
     else:
         import frida_e3_retrieval as retrieval
 
         ids = retrieval.retrieve(train, queries, device)
         config.update(encoder=retrieval.MODEL, encoder_revision=retrieval.REVISION)
-
-    def key(text):
-        return " ".join(text.casefold().split())
 
     rows = list(train.itertuples())
     for item, sentence, selected in zip(items, queries.sentence, ids, strict=True):
@@ -125,15 +138,36 @@ def encode(decide, item):
     return [options[name] for name in LABELS]
 
 
+def aligned_prefix_length(ids, shortest):
+    """Share full chunks within each question, never across different questions."""
+    grouped = ids.view(-1, len(LABELS), ids.size(1))
+    differs = (grouped != grouped[:, :1]).any(dim=1).any(dim=0)
+    # Keep a real token for each branch's final hidden state, even for equal inputs.
+    first = differs.nonzero()
+    common = min(shortest - 1, int(first[0, 0])) if first.numel() else shortest - 1
+    return common // CHUNK_SIZE * CHUNK_SIZE
+
+
 @torch.inference_mode()
-def score_batch(model, sequences, pad_id):
-    # Batched equivalent of FRIDA's _score_independent for short text.
-    # Causal attention ensures right padding cannot affect the last real token.
+def score_batch(model, sequences, pad_id, *, prefix_cache=True):
+    lengths = [len(s) for s in sequences]
     ids = pad_sequence(sequences, batch_first=True, padding_value=pad_id)
-    hidden = model.backbone(
-        input_ids=ids.to(model.device), use_cache=False
-    ).last_hidden_state
-    last = torch.tensor([len(s) - 1 for s in sequences], device=model.device)
+    split = aligned_prefix_length(ids, min(lengths)) if prefix_cache else 0
+    if split:
+        prefix = ids[:: len(LABELS), :split].contiguous().to(model.device)
+        state = model.backbone(input_ids=prefix, use_cache=True).cache
+        # Fork both attention KV and recurrent/convolution states in class order.
+        indices = torch.arange(len(prefix), device=model.device)
+        state.reorder_cache(indices.repeat_interleave(len(LABELS)))
+        tail = ids[:, split:].contiguous().to(model.device)
+        hidden = model.backbone(
+            input_ids=tail, cache=state, use_cache=True
+        ).last_hidden_state
+    else:
+        hidden = model.backbone(
+            input_ids=ids.to(model.device), use_cache=False
+        ).last_hidden_state
+    last = torch.tensor(lengths, device=model.device) - split - 1
     rows = torch.arange(len(sequences), device=model.device)
     logits = model.head(hidden[rows, last].float()).reshape(-1, len(LABELS))
     return logits.softmax(-1).cpu()
@@ -144,6 +178,9 @@ def main():
     parser.add_argument("--experiment", type=str.lower, choices=QUESTIONS, default="e0")
     parser.add_argument("--split", choices=SPLITS, default="validation")
     parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument(
+        "--prefix-cache", action=argparse.BooleanOptionalAction, default=True
+    )
     parser.add_argument("--limit", type=int)
     parser.add_argument(
         "--device",
@@ -154,8 +191,8 @@ def main():
         else "cpu",
     )
     args = parser.parse_args()
-    if args.experiment in FEW_SHOT and args.split != "validation":
-        parser.error("E3 uses train for demonstrations and validation for queries")
+    if args.batch_size < 1 or (args.limit is not None and args.limit < 1):
+        parser.error("--batch-size and --limit must be positive")
     data = pd.read_csv(
         ROOT / "data/rusentne" / SPLITS[args.split],
         sep="\t",
@@ -188,8 +225,22 @@ def main():
     for start in tqdm(range(0, len(order), args.batch_size), desc="FRIDA"):
         indices = order[start : start + args.batch_size]
         sequences = [s for i in indices for s in encoded[i]]
-        batch = score_batch(decide.model, sequences, decide.tokenizer.pad_token_id)
+        batch = score_batch(
+            decide.model,
+            sequences,
+            decide.tokenizer.pad_token_id,
+            prefix_cache=args.prefix_cache,
+        )
         if start == 0:
+            if args.prefix_cache:
+                plain = score_batch(
+                    decide.model,
+                    sequences,
+                    decide.tokenizer.pad_token_id,
+                    prefix_cache=False,
+                )
+                print("Cache max |Δp|:", (plain - batch).abs().max().item(), flush=True)
+                torch.testing.assert_close(batch, plain, atol=0.02, rtol=0.02)
             ref = decide(items[indices[0]])["sentiment"]["probabilities"]
             expected = torch.tensor([ref[name] for name in LABELS])
             print("Pipeline:", expected, "Batch:", batch[0], flush=True)
@@ -234,6 +285,8 @@ def main():
                 "device": args.device,
                 "dtype": str(decide.model.dtype),
                 "batch_size": args.batch_size,
+                "prefix_cache": args.prefix_cache,
+                "prefix_alignment": CHUNK_SIZE if args.prefix_cache else None,
                 "question": question,
                 **demo_config,
             }

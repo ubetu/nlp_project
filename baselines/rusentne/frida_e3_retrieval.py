@@ -46,11 +46,14 @@ def _embed(texts, tokenizer, model, device):
 def retrieve(train, queries, device):
     tokenizer = AutoTokenizer.from_pretrained(MODEL, revision=REVISION)
     model = AutoModel.from_pretrained(MODEL, revision=REVISION).to(device).eval()
-    train_rows = list(train.itertuples())
-    query_rows = list(queries.itertuples())
-    texts = [_marked(r) for r in train_rows + query_rows]
-    vectors = _embed(texts, tokenizer, model, device)
-    n = len(train_rows)
+    train_texts = [_marked(r) for r in train.itertuples()]
+    query_texts = [_marked(r) for r in queries.itertuples()]
+    if query_texts == train_texts:
+        # E3b: reuse each train vector for both sides of the similarity matrix.
+        vectors = _embed(train_texts, tokenizer, model, device)
+        return select(train, queries, vectors @ vectors.T)
+    vectors = _embed(train_texts + query_texts, tokenizer, model, device)
+    n = len(train)
     return select(train, queries, vectors[n:] @ vectors[:n].T)
 
 

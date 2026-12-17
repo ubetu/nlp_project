@@ -1,5 +1,6 @@
 """Построить heatmap F1-PN для подбора весов FRIDA на train."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -7,14 +8,23 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 
-HERE = Path(__file__).resolve().parent / "frida_e2"
+HERE = Path(__file__).resolve().parent
 
 
 def main():
-    with np.load(HERE / "grid.npz") as data:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--experiment", choices=("e2", "e3b_fixed", "e3b_dynamic"), default="e2"
+    )
+    experiment = parser.parse_args().experiment
+    folder = HERE / f"frida_{experiment}"
+    with np.load(folder / "grid.npz") as data:
         grid = data["grid"]
         scores = data["scores"]
-    weights = json.loads((HERE / "weights.json").read_text())
+    weights = json.loads((folder / "weights.json").read_text())
+    title = {"e2": "FRIDA", "e3b_fixed": "E3b fixed", "e3b_dynamic": "E3b dynamic"}[
+        experiment
+    ]
     if scores.shape != (len(grid), len(grid)):
         raise ValueError(
             f"Ожидалась матрица {len(grid)}×{len(grid)}, получено {scores.shape}"
@@ -33,7 +43,7 @@ def main():
     ax.set_xlabel("Вес отрицательного класса (α)")
     ax.set_ylabel("Вес положительного класса (β)")
     ax.set_title(
-        "FRIDA · F1-PN на обучающей выборке", loc="left", weight="semibold", pad=12
+        f"{title} · F1-PN на обучающей выборке", loc="left", weight="bold", pad=12
     )
     baseline = weights["train_before"]["f1_pn"] * 100
     ax.scatter(
@@ -44,7 +54,7 @@ def main():
         linewidth=1.5,
         edgecolor="white",
         color="#242b33",
-        label=f"E1b  (1, 1)    {baseline:.2f}%",
+        label=f"Без весов  (1, 1)    {baseline:.2f}%",
         zorder=4,
     )
     best_x, best_y = weights["negative"], weights["positive"]
@@ -56,13 +66,13 @@ def main():
         color="#e4572e",
         edgecolor="white",
         linewidth=1,
-        label=f"E2  ({best_x:.2f}, {best_y:.2f})    {scores.max():.2%}",
+        label=f"С весами  ({best_x:.2f}, {best_y:.2f})    {scores.max():.2%}",
         zorder=5,
     )
     ax.legend(loc="lower left", frameon=True, framealpha=0.95, fontsize=9)
     colorbar = fig.colorbar(mesh, ax=ax, pad=0.025)
     colorbar.set_label("F1-PN, %")
-    fig.savefig(HERE / "heatmap.png", dpi=220, facecolor="white")
+    fig.savefig(folder / "heatmap.png", dpi=220, facecolor="white")
     plt.close(fig)
 
 

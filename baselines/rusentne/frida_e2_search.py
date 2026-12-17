@@ -70,12 +70,17 @@ def main():
     if np.any(probs < 0) or not np.allclose(probs.sum(axis=1), 1):
         raise ValueError("Invalid training probabilities")
 
+    fit_weights(y, probs, TRAIN, OUT)
+
+
+def fit_weights(y, probs, train_path, out, *, source=None):
+    """Fit the same two-dimensional grid for each cached training run."""
     grid = np.geomspace(0.125, 8, 401)
     scores, (i, j) = grid_search(y, probs, grid)
     weights = np.array([grid[i], 1.0, grid[j]])
     result = {
         **dict(zip(CLASSES, weights, strict=True)),
-        "train_sha256": hashlib.sha256(TRAIN.read_bytes()).hexdigest(),
+        "train_sha256": hashlib.sha256(train_path.read_bytes()).hexdigest(),
         "train_rows": len(y),
         "search": {
             "grid": "geomspace",
@@ -89,10 +94,12 @@ def main():
         "train_before": metrics(y, probs.argmax(axis=1) - 1),
         "train_after": metrics(y, (probs * weights).argmax(axis=1) - 1),
     }
-    OUT.mkdir(exist_ok=True)
-    np.savez_compressed(OUT / "grid.npz", grid=grid, scores=scores)
+    if source is not None:
+        result["source"] = source
+    out.mkdir(exist_ok=True)
+    np.savez_compressed(out / "grid.npz", grid=grid, scores=scores)
     report = json.dumps(result, indent=2)
-    (OUT / "weights.json").write_text(report + "\n")
+    (out / "weights.json").write_text(report + "\n")
     print(report)
 
 

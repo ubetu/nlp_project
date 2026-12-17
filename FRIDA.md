@@ -4,7 +4,7 @@
 
 ## Результаты на validation
 
-На 17 декабря 2026 года выполнены эксперименты E0–E3 с FRIDA. Метрики приведены в процентах на [2 845 строках валидации](data/rusentne/validation_data_labeled.csv).
+На 17 декабря 2026 года выполнены эксперименты E0–E3b с FRIDA. Метрики приведены в процентах на [2 845 строках валидации](data/rusentne/validation_data_labeled.csv).
 
 | Модель | F1-PN | Macro F1 | Источник |
 |---|---:|---:|---|
@@ -12,9 +12,11 @@
 | E0 · FRIDA-Decisions-V2-1.8B zero-shot | 34,66 | 50,79 | [Локальный прогон](baselines/rusentne/frida_zeroshot/metrics.json) |
 | E1 · FRIDA с уточнённой инструкцией | 40,21 | 54,09 | [Локальный прогон](baselines/rusentne/frida_e1/metrics.json) |
 | E1b · FRIDA с повтором сущности в вопросе | 43,78 | 56,63 | [Локальный прогон](baselines/rusentne/frida_e1b/metrics.json) |
-| E2 · E1b с весами классов по train | **47,55** | 57,31 | [Локальный прогон](baselines/rusentne/frida_e2/metrics.json) |
+| E2 · E1b с весами классов по train | 47,55 | 57,31 | [Локальный прогон](baselines/rusentne/frida_e2/metrics.json) |
 | E3 fixed · три фиксированных примера | 39,17 | 53,31 | [Локальный прогон](baselines/rusentne/frida_e3_fixed/metrics.json) |
-| E3 dynamic · три примера по сходству | 46,23 | **57,67** | [Локальный прогон](baselines/rusentne/frida_e3_dynamic/metrics.json) |
+| E3 dynamic · три примера по сходству | 46,23 | 57,67 | [Локальный прогон](baselines/rusentne/frida_e3_dynamic/metrics.json) |
+| E3b fixed · отдельные веса для фиксированных примеров | 45,77 | 55,82 | [Метрики](baselines/rusentne/frida_e3b_fixed/metrics.json) |
+| E3b dynamic · отдельные веса для примеров по сходству | **48,39** | **58,29** | [Метрики](baselines/rusentne/frida_e3b_dynamic/metrics.json) |
 | HAMAM | 70,94 | 77,63 | [Опубликованный результат на dev, таблица 4](https://arxiv.org/html/2404.12342v1) |
 
 На закрытом **test** опубликованный ориентир — 68,20 F1-PN у Flan-T5-XL (PROMPT, английский перевод, та же таблица 4). FRIDA на закрытом тесте пока не оценивали.
@@ -204,6 +206,65 @@ uv run --python 3.12 --no-dev python baselines/rusentne/frida_e2_eval.py --sourc
 
 [Настройки fixed](baselines/rusentne/frida_e3_fixed/config.json) и [настройки dynamic](baselines/rusentne/frida_e3_dynamic/config.json) сохранены рядом с результатами. В каждом `validation.tsv` столбцы `demo_negative`, `demo_neutral` и `demo_positive` содержат номера строк train с нуля. На Mac (MPS, BF16, batch size 16) инференс FRIDA занял 15 мин 36 с для fixed и 17 мин 52 с для dynamic. Кодирование E5 заняло ещё 39 с. При выборочной сверке со штатным pipeline совпали классы на всех 12 проверенных строках каждого варианта.
 
+### E3b · Индивидуальные веса для few-shot
+
+**E3b dynamic достиг 48,39 F1-PN и 58,29 Macro F1.** По сравнению с dynamic без весов F1-PN вырос на 2,16 п. п. (95%-й интервал от +0,53 до +3,85 п. п.). Разница с E2 составила +0,84 п. п., интервал от −1,49 до +3,23 п. п. включает ноль. Использовали парный бутстрэп по предложениям, как в E1. Разности рассчитаны до округления.
+
+| Вариант | F1-PN без весов | С весами E2 | С индивидуальными весами | Macro F1 с индивидуальными весами |
+|---|---:|---:|---:|---:|
+| [Fixed](baselines/rusentne/frida_e3b_fixed/validation.tsv) | 39,17 | 45,64 | 45,77 | 55,82 |
+| [Dynamic](baselines/rusentne/frida_e3b_dynamic/validation.tsv) | 46,23 | 47,51 | **48,39** | **58,29** |
+
+Выигрыш относительно переноса весов E2 составил 0,12 п. п. для fixed и 0,88 п. п. для dynamic. На 840 строках с предложениями, которых нет в train, F1-PN составил 48,62 и 52,84 соответственно.
+
+#### Подбор на train
+
+Для каждого варианта обработали 6 637 строк замороженной FRIDA и независимо максимизировали F1-PN по той же сетке 401 × 401, что и в E2. Веса neutral равны 1. Обе пары зафиксировали до применения к исходным вероятностям E3 на validation. В таблице веса округлены, в JSON сохранена полная точность.
+
+| Вариант | Negative | Positive | F1-PN train до → после | Карта поиска |
+|---|---:|---:|---:|---|
+| [Fixed](baselines/rusentne/frida_e3b_fixed/weights.json) | 4,028 | 3,668 | 42,53 → 47,29 | [График](baselines/rusentne/frida_e3b_fixed/heatmap.png) |
+| [Dynamic](baselines/rusentne/frida_e3b_dynamic/weights.json) | 2,420 | 1,409 | 47,01 → 48,42 | [График](baselines/rusentne/frida_e3b_dynamic/heatmap.png) |
+
+Для [fixed](baselines/rusentne/frida_e3_fixed/train.tsv) в пяти строках предложение запроса совпало с одним из трёх примеров. Только в этих случаях заменили совпадение другим примером того же класса (13 → 220, 50 → 14, 632 → 368). Для [dynamic](baselines/rusentne/frida_e3_dynamic/train.tsv) E5 закодировал train один раз. При подборе исключили все строки с текстом запроса, включая упоминания других сущностей. Для обеих выборок и обоих вариантов проверили классы и попарное различие четырёх предложений после нормализации регистра и пробелов.
+
+| Истинный класс ↓ | Fixed −1 | Fixed 0 | Fixed +1 | Dynamic −1 | Dynamic 0 | Dynamic +1 |
+|---|---:|---:|---:|---:|---:|---:|
+| Negative | 277 | 143 | 18 | 284 | 131 | 23 |
+| Neutral | 324 | 1 431 | 290 | 285 | 1 486 | 274 |
+| Positive | 42 | 151 | 169 | 40 | 144 | 178 |
+
+Это матрицы на validation. Для dynamic вес positive снизился с 4,611 у E2 до 1,409. Число нейтральных упоминаний, ошибочно отнесённых к positive, снизилось с 604 до 274. Одновременно число верно распознанных положительных упоминаний уменьшилось с 255 до 178.
+
+#### Кеширование префикса
+
+[Скрипт FRIDA](baselines/rusentne/frida_zeroshot.py) по умолчанию вычисляет общий префикс трёх классов один раз для каждого запроса. Для пакета берём минимальную общую длину и округляем вниз до границы блока из 64 токенов. Состояние разделяется по классам, остаток префикса обрабатывается вместе с каждым вариантом. Токены не отбрасываются. Если полного общего блока нет, используется исходный алгоритм. Флаг `--no-prefix-cache` отключает кеш.
+
+На Mac (MPS, BF16, пакет из 16 строк) инференс FRIDA на train занял 16 мин 13 с для fixed и 18 мин 6 с для dynamic. Кодирование E5 заняло ещё 28 с. На первых пакетах обоих прогонов и на 122 дополнительных строках из коротких, средних, длинных и неполных пакетов вероятности совпали с расчётом без кеша. Сверка выборочная.
+
+#### Как повторить E3b
+
+Сохранённых вероятностей достаточно для подбора и оценки. [Скрипт E3b](baselines/rusentne/frida_e3b.py) проверяет источник и SHA-256 файла train перед применением весов. В выходном `validation.tsv` колонка `prediction_before` содержит исходное решение E3, а `prediction` — результат E3b.
+
+```bash
+for stage in fit eval; do
+  for source in e3_fixed e3_dynamic; do
+    uv run --python 3.12 --no-dev python baselines/rusentne/frida_e3b.py --stage "$stage" --source "$source"
+  done
+done
+for experiment in e3b_fixed e3b_dynamic; do
+  uv run --python 3.12 --no-dev --with 'matplotlib>=3.11.2' python baselines/rusentne/frida_e2_plot.py --experiment "$experiment"
+done
+```
+
+Если нужно заново получить вероятности train, перед подбором выполните:
+
+```bash
+for source in e3_fixed e3_dynamic; do
+  uv run --python 3.12 --no-dev --extra frida python baselines/rusentne/frida_zeroshot.py --split train --experiment "$source" --prefix-cache
+done
+```
+
 ## План экспериментов
 
 Сначала проверим, можно ли повысить полноту полярных классов без дообучения. Для каждого эксперимента фиксируем F1-PN, Macro F1 и матрицу ошибок. Изменения сравниваем по отдельности, затем объединяем лучшие.
@@ -215,6 +276,7 @@ uv run --python 3.12 --no-dev python baselines/rusentne/frida_e2_eval.py --sourc
 | E1b | Готов | Явное указание сущности | Повторили выделенное упоминание в вопросе E1, сохранив теги в предложении |
 | E2 | Готов | Веса классов | Подобрали α и β на train по F1-PN для E1b и зафиксировали до оценки на validation |
 | E3 | Готов | Few-shot | Сравнили три фиксированных примера и три ближайших по E5, по одному на класс |
+| E3b | Готов | Индивидуальные веса | Подобрали на train отдельные веса для E3 fixed и E3 dynamic |
 | E4 | План | Тип решения | Сравнить `choice`, порядковый `score` и два вопроса `noul` о наличии и знаке оценки |
 | E5 | План | LoRA | Проверить поддержку обучения FRIDA, затем сравнить обучение только головы и обучение головы вместе с LoRA |
 | E6 | План | Сравнение моделей | Проверить FRIDA-Embeddings-V2-2B с классификатором и Qwen3.5-2B с классификационной головой |
