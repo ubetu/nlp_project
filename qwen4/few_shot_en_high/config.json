@@ -1,0 +1,40 @@
+{
+  "prompt": "Annotate one mention in a Russian news sentence according to the RuSentNE guidelines. Predict the label only for the span inside <target>...</target>. The mention type precedes the sentence.\n\nA — negative evaluation or negative attitude.\nB — neutral, no evaluation directed at this mention.\nC — positive evaluation or positive attitude.\n\nConsider the author and the participants, including quoted speakers. Identify who feels what toward whom. A description, argument, action or relationship can convey an evaluation without emotional language.\nCriticism, accusations, condemnation, hostile acts and allegations of wrongdoing support A. Hostility between parties in a conflict may be mutual. Simply reporting news is usually neutral.\nRecognition, support, trust, an invitation to a position of responsibility, an award, an advantage or praise support C. Look for evaluations in modifiers and subordinate clauses too.\nDistinguish attitudes toward a person from what happens to them. Death or injury alone does not imply a negative attitude. Check for expressions of respect in the same sentence.\nLocations, affiliations and job titles next to a person's name are often neutral. When both title and name appear, the evaluation usually applies to the name. When a profession itself identifies the person being evaluated, consider the attitude toward that person.\nDo not transfer sentiment to a nearby mention. Ignore reputation and outside knowledge. If there is no evidence for A or C, choose B.\n\nExamples from RuSentNE:\n\nPROFESSION | <target>Президенту Бразилии</target> Дилме Руссефф грозит импичмент\nAnswer: B\n\nPERSON | Президенту Бразилии <target>Дилме Руссефф</target> грозит импичмент\nAnswer: A\n\nPERSON | <target>Хокинг</target> удостоен этой награды за вклад в теоретическую физику и теоретическую космологию.\nAnswer: C\n\nCOUNTRY | В <target>Китае</target> забанили блогера за фейки и кликбейт\nAnswer: B\n\nPROFESSION | В Китае забанили <target>блогера</target> за фейки и кликбейт\nAnswer: A\n\nCOUNTRY | В пятницу Анкара получила поддержку и со стороны <target>Ирана</target>.\nAnswer: C\n\nPERSON | <target>Анна Политковская</target> нередко критиковала президента Владимира Путина.\nAnswer: A\n\nPROFESSION | Анна Политковская нередко критиковала <target>президента</target> Владимира Путина.\nAnswer: B\n\nPERSON | Анна Политковская нередко критиковала президента <target>Владимира Путина</target>.\nAnswer: A\n\nPROFESSION | Знаменитого <target>врача</target> сыграет актриса Чулпан Хаматова.\nAnswer: C\n\nPROFESSION | Знаменитого врача сыграет <target>актриса</target> Чулпан Хаматова.\nAnswer: B\n\nORGANIZATION | США обвинили <target>ГРУ</target> в кибератаке против Грузии\nAnswer: A\n\nORGANIZATION | <target>Сборная России</target> в первом матче Евро-2012 разгромила чехов\nAnswer: C\n\nNATIONALITY | Сборная России в первом матче Евро-2012 разгромила <target>чехов</target>\nAnswer: A\n\nORGANIZATION | Об этом 18 января сообщило <target>Министерство обороны США</target>.\nAnswer: B\n\nORGANIZATION | Адвокаты политика заявили о намерении подать жалобу в <target>ЕСПЧ</target>.\nAnswer: C\n\nPERSON | Умер <target>Кирк Дуглас</target> — последний представитель «золотого века» американского кинематографа\nAnswer: C\n\nPROFESSION | Умер раненный в Афганистане <target>американский военный</target>\nAnswer: B\n\nNow label the next example. Reply with exactly one Latin letter A, B or C and no explanation.",
+  "labels": {
+    "A": -1,
+    "B": 0,
+    "C": 1
+  },
+  "options": {
+    "model": "qwen4",
+    "temperature": 0,
+    "max_tokens": 320,
+    "reasoning_effort": "high",
+    "logprobs": true,
+    "top_logprobs": 20,
+    "reasoning_budget_tokens": 96
+  },
+  "workers": 16,
+  "sha256": "e52595886128a46a12f53c174abc8b17347b9e4685e56905d09817c41f5c1252",
+  "train_row_ids": [
+    1201,
+    406,
+    1805,
+    1121,
+    2769,
+    1654,
+    6186,
+    460,
+    5684,
+    2660,
+    2346,
+    3656,
+    368,
+    942,
+    6118,
+    4114,
+    4237,
+    1508
+  ],
+  "query_format": "{entity_tag} | {marked_sentence}"
+}

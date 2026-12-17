@@ -1,0 +1,10 @@
+# Windows x64, CPython 3.12. Install via uv with --torch-backend=cu132.
+torch==2.14.1+cu132
+torchvision==0.29.2+cu132
+triton-windows==3.9.0.post30
+unsloth==2026.12.10
+unsloth-zoo==2026.12.8
+sentence-transformers==6.3.0
+transformers==5.18.0
+peft==0.22.0
+accelerate==1.16.0
