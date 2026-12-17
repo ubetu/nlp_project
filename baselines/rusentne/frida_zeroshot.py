@@ -49,7 +49,7 @@ QUESTION_E1B = {
     )
     + E1_RULES,
 }
-FEW_SHOT = ("e3_fixed", "e3_dynamic")
+FEW_SHOT = ("e3_fixed", "e3_dynamic", "e3c_hybrid")
 FIXED_IDS = (13, 50, 632)  # Samsung, Bloomberg, Армстронг
 BACKUP_IDS = (220, 14, 368)  # Same classes, different sentences
 CHUNK_SIZE = 64  # Qwen3.5 torch_chunk_gated_delta_rule
@@ -102,8 +102,11 @@ def add_demonstrations(items, queries, experiment, device):
     else:
         import frida_e3_retrieval as retrieval
 
-        ids = retrieval.retrieve(train, queries, device)
+        hybrid = experiment == "e3c_hybrid"
+        ids = retrieval.retrieve(train, queries, device, hybrid=hybrid)
         config.update(encoder=retrieval.MODEL, encoder_revision=retrieval.REVISION)
+        if hybrid:
+            config["retrieval"] = retrieval.HYBRID
 
     rows = list(train.itertuples())
     for item, sentence, selected in zip(items, queries.sentence, ids, strict=True):

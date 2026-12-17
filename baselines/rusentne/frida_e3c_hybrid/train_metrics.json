@@ -1,0 +1,30 @@
+{
+  "model": "ai-forever/FRIDA-Decisions-V2-1.8B",
+  "revision": "30dc5a7fe217d9b11a61866059c0d059ecb7cd38",
+  "device": "mps",
+  "rows": 6637,
+  "f1_pn": 0.4827573531475007,
+  "f1_macro": 0.5917480315076209,
+  "labels": [
+    -1,
+    0,
+    1
+  ],
+  "confusion_matrix": [
+    [
+      493,
+      472,
+      42
+    ],
+    [
+      410,
+      3845,
+      519
+    ],
+    [
+      30,
+      406,
+      420
+    ]
+  ]
+}

@@ -9,22 +9,24 @@ import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 
 HERE = Path(__file__).resolve().parent
+TITLES = {
+    "e2": "FRIDA",
+    "e3b_fixed": "E3b fixed",
+    "e3b_dynamic": "E3b dynamic",
+    "e3c_hybrid_weighted": "E3c · E5 + BM25 (λ = 8)",
+}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--experiment", choices=("e2", "e3b_fixed", "e3b_dynamic"), default="e2"
-    )
+    parser.add_argument("--experiment", choices=TITLES, default="e2")
     experiment = parser.parse_args().experiment
     folder = HERE / f"frida_{experiment}"
     with np.load(folder / "grid.npz") as data:
         grid = data["grid"]
         scores = data["scores"]
     weights = json.loads((folder / "weights.json").read_text())
-    title = {"e2": "FRIDA", "e3b_fixed": "E3b fixed", "e3b_dynamic": "E3b dynamic"}[
-        experiment
-    ]
+    title = TITLES[experiment]
     if scores.shape != (len(grid), len(grid)):
         raise ValueError(
             f"Ожидалась матрица {len(grid)}×{len(grid)}, получено {scores.shape}"

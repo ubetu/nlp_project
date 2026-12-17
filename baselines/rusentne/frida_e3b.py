@@ -1,4 +1,4 @@
-"""Fit E3b weights on train, then evaluate them on the original E3 validation cache."""
+"""Fit class weights on train and evaluate cached few-shot predictions."""
 
 import argparse
 import hashlib
@@ -9,6 +9,11 @@ import pandas as pd
 from frida_e2_search import CLASSES, HERE, fit_weights, metrics
 
 DATA = HERE.parents[1] / "data/rusentne"
+OUTPUTS = {
+    "e3_fixed": "frida_e3b_fixed",
+    "e3_dynamic": "frida_e3b_dynamic",
+    "e3c_hybrid": "frida_e3c_hybrid_weighted",
+}
 
 
 def read_tsv(path):
@@ -55,11 +60,11 @@ def check_cache(cache, queries, train, config):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", required=True, choices=["e3_fixed", "e3_dynamic"])
+    parser.add_argument("--source", required=True, choices=OUTPUTS)
     parser.add_argument("--stage", required=True, choices=["fit", "eval"])
     args = parser.parse_args()
     folder = HERE / f"frida_{args.source}"
-    out = HERE / f"frida_e3b_{args.source.removeprefix('e3_')}"
+    out = HERE / OUTPUTS[args.source]
     train_path = folder / "train.tsv"
     train_config = json.loads((folder / "train_config.json").read_text())
     if train_config["experiment"] != args.source:
@@ -90,6 +95,7 @@ def main():
         "train_row_ids",
         "encoder",
         "encoder_revision",
+        "retrieval",
     ):
         if config.get(key) != train_config.get(key):
             raise ValueError(f"Train and validation differ in {key}")
