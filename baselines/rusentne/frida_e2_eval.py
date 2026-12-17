@@ -1,4 +1,4 @@
-"""Evaluate fixed E2 weights on cached E0, E1 or E1b validation predictions."""
+"""Evaluate fixed E2 weights on cached FRIDA validation predictions."""
 
 import argparse
 import hashlib
@@ -8,7 +8,13 @@ import numpy as np
 import pandas as pd
 from frida_e2_search import CLASSES, HERE, OUT, TRAIN, metrics
 
-SOURCES = {"e0": HERE / "frida_zeroshot", "e1": HERE / "frida_e1", "e1b": TRAIN.parent}
+SOURCES = {
+    "e0": HERE / "frida_zeroshot",
+    "e1": HERE / "frida_e1",
+    "e1b": TRAIN.parent,
+    "e3_fixed": HERE / "frida_e3_fixed",
+    "e3_dynamic": HERE / "frida_e3_dynamic",
+}
 
 
 def main():

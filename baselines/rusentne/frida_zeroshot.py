@@ -1,4 +1,4 @@
-"""FRIDA Decisions V2 zero-shot on a labeled RuSentNE split."""
+"""FRIDA Decisions V2 zero-shot and few-shot on RuSentNE."""
 
 import argparse
 import json
@@ -49,8 +49,17 @@ QUESTION_E1B = {
     )
     + E1_RULES,
 }
-QUESTIONS = {"e0": QUESTION, "e1": QUESTION_E1, "e1b": QUESTION_E1B}
+FEW_SHOT = ("e3_fixed", "e3_dynamic")
+FIXED_IDS = (13, 50, 632)  # Samsung, Bloomberg, Армстронг
+QUESTIONS = {
+    "e0": QUESTION,
+    "e1": QUESTION_E1,
+    "e1b": QUESTION_E1B,
+    **dict.fromkeys(FEW_SHOT, QUESTION_E1B),
+}
 SPLITS = {"train": "train_data.csv", "validation": "validation_data_labeled.csv"}
+DEMO_TEMPLATE = "{state}\nОтвет: {label}"
+STATE_TEMPLATE = "Примеры:\n{examples}\n\nЗадание:\n{state}"
 
 
 def request(row, question=QUESTION):
@@ -64,6 +73,41 @@ def request(row, question=QUESTION):
         "instructions": question["instructions"].format(entity=s[a:b]),
     }
     return {"state": marked, "questions": {"sentiment": question}}
+
+
+def add_demonstrations(items, queries, experiment, device):
+    train = pd.read_csv(
+        ROOT / "data/rusentne" / SPLITS["train"], sep="\t", keep_default_na=False
+    )
+    config = {"state_template": STATE_TEMPLATE, "demo_template": DEMO_TEMPLATE}
+    if experiment == "e3_fixed":
+        ids = [FIXED_IDS] * len(queries)
+        config["train_row_ids"] = FIXED_IDS
+    else:
+        import frida_e3_retrieval as retrieval
+
+        ids = retrieval.retrieve(train, queries, device)
+        config.update(encoder=retrieval.MODEL, encoder_revision=retrieval.REVISION)
+
+    def key(text):
+        return " ".join(text.casefold().split())
+
+    rows = list(train.itertuples())
+    for item, sentence, selected in zip(items, queries.sentence, ids, strict=True):
+        examples = []
+        seen = {key(sentence)}
+        for name, idx in zip(LABELS, selected, strict=True):
+            row = rows[idx]
+            if row.label != LABELS[name] or key(row.sentence) in seen:
+                raise ValueError(f"Invalid demonstration {idx} for {name}")
+            seen.add(key(row.sentence))
+            examples.append(
+                DEMO_TEMPLATE.format(state=request(row)["state"], label=name)
+            )
+        item["state"] = STATE_TEMPLATE.format(
+            examples="\n\n".join(examples), state=item["state"]
+        )
+    return pd.DataFrame(ids, columns=[f"demo_{name}" for name in LABELS]), config
 
 
 def encode(decide, item):
@@ -110,12 +154,22 @@ def main():
         else "cpu",
     )
     args = parser.parse_args()
+    if args.experiment in FEW_SHOT and args.split != "validation":
+        parser.error("E3 uses train for demonstrations and validation for queries")
     data = pd.read_csv(
         ROOT / "data/rusentne" / SPLITS[args.split],
         sep="\t",
         nrows=args.limit,
         keep_default_na=False,
     )
+    question = QUESTIONS[args.experiment]
+    queries = data.drop(columns="label")
+    items = [request(row, question) for row in queries.itertuples()]
+    demo_ids, demo_config = None, {}
+    if args.experiment in FEW_SHOT:
+        demo_ids, demo_config = add_demonstrations(
+            items, queries, args.experiment, args.device
+        )
     decide = pipeline(
         "decision",
         model=MODEL,
@@ -124,8 +178,6 @@ def main():
         dtype="auto",
         device=args.device,
     )
-    question = QUESTIONS[args.experiment]
-    items = [request(row, question) for row in data.drop(columns="label").itertuples()]
     # The first request adds FRIDA's special tokens. Freeze the vocabulary
     # lookup afterwards to avoid copying 248k entries for each question.
     encoded = [encode(decide, items[0])]
@@ -151,6 +203,8 @@ def main():
         list(LABELS.values())[i] for i in probabilities.argmax(1).tolist()
     ]
     result[list(LABELS)] = probabilities.numpy()
+    if demo_ids is not None:
+        result = result.join(demo_ids)
     y, pred = result.label, result.prediction
     metrics = {
         "model": MODEL,
@@ -181,6 +235,7 @@ def main():
                 "dtype": str(decide.model.dtype),
                 "batch_size": args.batch_size,
                 "question": question,
+                **demo_config,
             }
             (out / f"{prefix}config.json").write_text(
                 json.dumps(config, indent=2, ensure_ascii=False) + "\n"
