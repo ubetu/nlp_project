@@ -1,0 +1,9 @@
+{
+  "epoch": 3,
+  "fold": 0,
+  "rows": 64,
+  "adapter_modules": 8,
+  "max_diff": 0.0,
+  "flips": 0,
+  "code_sha256": "b988e3e3ff61f40c3d0e4ed8d5895f436e834337554fd7fdb2c0ddd0639218de"
+}

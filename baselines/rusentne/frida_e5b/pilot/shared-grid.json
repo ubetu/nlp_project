@@ -1,0 +1,59 @@
+{
+  "description": "Optimistic grid maximum, same rows for fitting and scoring, folds 0+1. Not a generalization estimate.",
+  "e5a": {
+    "weights": [
+      1.9251888862035027,
+      1.0,
+      2.250116969377619
+    ],
+    "max_grid": {
+      "f1_pn": 0.5819298019509109,
+      "f1_macro": 0.6716365615590888,
+      "confusion_matrix": [
+        [
+          437,
+          193,
+          41
+        ],
+        [
+          258,
+          2634,
+          291
+        ],
+        [
+          51,
+          180,
+          340
+        ]
+      ]
+    }
+  },
+  "e5b": {
+    "weights": [
+      1.9052759960878745,
+      1.0,
+      7.594736967604151
+    ],
+    "max_grid": {
+      "f1_pn": 0.5835133983405609,
+      "f1_macro": 0.6675151562934306,
+      "confusion_matrix": [
+        [
+          443,
+          168,
+          60
+        ],
+        [
+          242,
+          2517,
+          424
+        ],
+        [
+          34,
+          157,
+          380
+        ]
+      ]
+    }
+  }
+}

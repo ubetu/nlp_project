@@ -54,7 +54,7 @@ score = f1_score(
 
 Скорее всего используем val только как val, а не как дополнительный train.
 
-## FRIDA Decisions V2 — zero-shot и few-shot
+## FRIDA Decisions V2 — zero-shot, few-shot и дообучение
 
 Из корня проекта с Python 3.12:
 
@@ -80,9 +80,17 @@ uv run --python 3.12 --no-dev --extra frida python baselines/rusentne/frida_zero
 | FRIDA E3 fixed (3 примера) | 39.17 | 53.31 |
 | FRIDA E3 dynamic (3 примера по E5) | 46.23 | 57.67 |
 | FRIDA E3b fixed (свои веса) | 45.77 | 55.82 |
-| FRIDA E3b dynamic (свои веса) | **48.39** | **58.29** |
+| FRIDA E3b dynamic (свои веса) | 48.39 | 58.29 |
 | FRIDA E3c (E5 + BM25, λ = 8) | 45.46 | 57.05 |
 | FRIDA E3c (E5 + BM25, λ = 8, свои веса) | 47.37 | 57.71 |
+| FRIDA E5a (обучение головы) | 53.62 | 64.83 |
+| FRIDA E5a + E5d (голова и веса классов) | 57.80 | 66.68 |
+| FRIDA E8 (совместная MLP с LayerNorm) | 57.94 | 67.78 |
+| FRIDA E8 (та же MLP с весами классов) | 59.81 | 67.97 |
+| E9d (FRIDA + TextCNN по ruRoBERTa) | 59.18 | 68.64 |
+| E9d (с весами) | **59.87** | 68.67 |
+| E9e (E9d с расстояниями до цели) | 59.53 | **68.92** |
+| E9e (с весами) | 59.36 | 68.27 |
 
 В E2 подобрали веса классов на train. [Результаты, график и команды для повторения E2](FRIDA.md#e2--подбор-весов-классов). Для повторного поиска достаточно сохранённых вероятностей E1b.
 
@@ -90,4 +98,10 @@ uv run --python 3.12 --no-dev --extra frida python baselines/rusentne/frida_zero
 
 В [E3b](FRIDA.md#e3b--индивидуальные-веса-для-few-shot) подобрали веса отдельно для fixed и dynamic на train. Скрипт FRIDA по умолчанию кеширует общий префикс с выравниванием по 64 токена. Для исходного режима используйте `--no-prefix-cache`.
 
-В [E3c](FRIDA.md#e3c--гибридный-поиск-e5-и-bm25) объединили выдачу E5 и BM25 через RRF (`--experiment e3c_hybrid`). Лучший результат на validation остался у E3b dynamic.
+В [E3c](FRIDA.md#e3c--гибридный-поиск-e5-и-bm25) объединили выдачу E5 и BM25 через RRF (`--experiment e3c_hybrid`).
+
+В [E5a](FRIDA.md#e5a--обучение-головы-и-подбор-весов) обучили голову FRIDA на замороженных признаках. Веса классов подобрали по отложенным фолдам train. [E5b с LoRA](FRIDA_E5B_HANDOFF.md) пока проверяем на фолдах train.
+
+В [E8](FRIDA.md#e8--новые-головы-frida) сравнили шесть голов на кешированных признаках FRIDA. На validation у MLP с LayerNorm и весами классов F1-PN вырос на 2,00 п. п. относительно E5a с весами.
+
+В [E9d и E9e](FRIDA.md#e9d-и-e9e--frida-и-textcnn) добавили TextCNN по кешированным токенным эмбеддингам ruRoBERTa. В таблице приведён основной прогон (seed 42). В [трёх повторах](baselines/rusentne/frida_e9/seeds.tsv) средний F1-PN с весами составил 59,59 для E8, 59,55 для E9d и 59,30 для E9e.

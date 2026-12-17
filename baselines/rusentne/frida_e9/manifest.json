@@ -1,0 +1,32 @@
+{
+  "source": {
+    "model": "ai-forever/ruRoberta-large",
+    "revision": "5192d064ca6ac67c14c40e017ce41612e010f05f",
+    "radius": 32,
+    "data": {
+      "train": "75c443abcdee178b4e2ac2cbdd63179f9202347b9cc49a652e2f164bb8b8a31d",
+      "validation": "e52595886128a46a12f53c174abc8b17347b9e4685e56905d09817c41f5c1252"
+    },
+    "code_sha256": "6f453d508580cbc83e7947bf4dd2e615198895825ac969952eb3607ddd652934"
+  },
+  "sha256": "43afd71f8a8ad37180f3cd789f6a784e3bad7f37f8fa180aed4ffdd3ad8fe310",
+  "bytes": 253725078,
+  "rows": [
+    6637,
+    2845
+  ],
+  "sentences": 4397,
+  "tokens": 123015,
+  "max_length": 177,
+  "dtype": "float16",
+  "dim": 1024,
+  "seconds": 10.810658979999062,
+  "device": "Tesla T4",
+  "libraries": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1",
+    "sklearn": "1.10.0",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3"
+  }
+}

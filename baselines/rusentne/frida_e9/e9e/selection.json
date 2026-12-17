@@ -1,0 +1,93 @@
+{
+  "variant": "e9e",
+  "lr": 0.0001,
+  "epoch": 4,
+  "raw": {
+    "f1_pn": 0.568655038257732,
+    "f1_macro": 0.6663096251570259,
+    "confusion_matrix": [
+      [
+        654,
+        307,
+        46
+      ],
+      [
+        376,
+        4125,
+        273
+      ],
+      [
+        76,
+        369,
+        411
+      ]
+    ]
+  },
+  "crossfit": {
+    "f1_pn": 0.5774641836888115,
+    "f1_macro": 0.6660568104341903,
+    "confusion_matrix": [
+      [
+        682,
+        263,
+        62
+      ],
+      [
+        447,
+        3865,
+        462
+      ],
+      [
+        81,
+        265,
+        510
+      ]
+    ]
+  },
+  "weights": {
+    "negative": 1.0533610359548358,
+    "neutral": 1.0,
+    "positive": 2.918040688480351
+  },
+  "fit_on_oof": {
+    "f1_pn": 0.5900337034693701,
+    "f1_macro": 0.6747140836711948,
+    "confusion_matrix": [
+      [
+        659,
+        276,
+        72
+      ],
+      [
+        368,
+        3857,
+        549
+      ],
+      [
+        62,
+        232,
+        562
+      ]
+    ]
+  },
+  "oof_sha256": "d48de3fae160a99e79444e692a940ab837419e34192e1c0fa6230c546a3e4636",
+  "source": {
+    "tokens": "43afd71f8a8ad37180f3cd789f6a784e3bad7f37f8fa180aed4ffdd3ad8fe310",
+    "frida": "de9db81b58f1685ca286ecd7832ff05f7c3a3f4bbd306adf3cbfafe9eef439f1",
+    "reference": "c65e901d9ede84f48fb5fba782dbeaf4b431055a1362819adf006f5b210803ae",
+    "code": "ae44ef2c6972a877348f67f3879beeaf7c159a6c81a3312f937081059983c0f0",
+    "e8": "ba84f859266c36e69a7fd80d906277f3b77176028471a6d0babfcfa0685b8ea3"
+  },
+  "seed": 42,
+  "batch": 128,
+  "width": 128,
+  "kernels": [
+    2,
+    3,
+    5
+  ],
+  "channels": 128,
+  "dropout": 0.3,
+  "decay": 0.05,
+  "seconds": 26.724742802000037
+}

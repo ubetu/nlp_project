@@ -1,0 +1,24 @@
+{
+  "variant": "e5a",
+  "model": "ai-forever/FRIDA-Decisions-V2-1.8B",
+  "revision": "30dc5a7fe217d9b11a61866059c0d059ecb7cd38",
+  "selection": {
+    "variant": "e5a",
+    "epoch": 9,
+    "lr": 0.001,
+    "folds_sha256": "624da49e636629635cc5a531e35a5c6ea849e56e85c95d5ab916dd1509db14fd",
+    "oof_sha256": "ffe5ce3024a9217847673f2d97c7088fa49f5a251df694f44aead89bc7ac784e",
+    "oof_f1_pn": 0.5317712345764928,
+    "weights": {
+      "negative": 1.9251888862035027,
+      "neutral": 1.0,
+      "positive": 2.2268432364573725
+    },
+    "code_sha256": "7e73d29302eaba86e2b05cc3b6bf3748b4e09d90b570fe13f194934c993a18a6"
+  },
+  "weights": {
+    "negative": 1.9251888862035027,
+    "neutral": 1.0,
+    "positive": 2.2268432364573725
+  }
+}
