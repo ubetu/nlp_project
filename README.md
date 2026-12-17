@@ -66,7 +66,7 @@ uv run --python 3.12 --no-dev --extra frida python baselines/rusentne/frida_zero
 
 Каждая строка валидации — отдельный запрос `choice`. Границы целевой сущности отмечаем тегами `<target>...</target>` по символьным позициям. Используем один промпт без демонстраций и выбираем класс с максимальной вероятностью. Метки нужны только для оценки.
 
-По умолчанию E0 сохраняет `validation.tsv` и `metrics.json` в `baselines/rusentne/frida_zeroshot/`. Добавьте `--experiment e1` для запуска с уточнённой инструкцией. Результаты E1 и конфигурация сохраняются в `baselines/rusentne/frida_e1/`. [Промпты и разбор ошибок](FRIDA.md). Поле `row_id` — индекс строки исходной валидации с нуля. В матрице ошибок строки соответствуют истинным меткам, столбцы — предсказанным, порядок классов `[-1, 0, 1]`.
+По умолчанию E0 сохраняет `validation.tsv` и `metrics.json` в `baselines/rusentne/frida_zeroshot/`. Добавьте `--experiment e1` для запуска с уточнённой инструкцией. Для повтора сущности в вопросе укажите `--experiment e1b`. Результаты и настройки сохраняются в `baselines/rusentne/frida_e1/` и `baselines/rusentne/frida_e1b/` соответственно. [Промпты и разбор ошибок](FRIDA.md). Поле `row_id` — индекс строки исходной валидации с нуля. В матрице ошибок строки соответствуют истинным меткам, столбцы — предсказанным, порядок классов `[-1, 0, 1]`.
 
 На 2 845 строках validation, в процентах:
 
@@ -75,3 +75,4 @@ uv run --python 3.12 --no-dev --extra frida python baselines/rusentne/frida_zero
 | Организаторы (`baseline_submission.zip`) | 44.32 | 57.89 |
 | FRIDA-Decisions-V2-1.8B zero-shot (MPS, batch size 16) | 34.66 | 50.79 |
 | FRIDA-Decisions-V2-1.8B E1 (MPS, batch size 16) | 40.21 | 54.09 |
+| FRIDA-Decisions-V2-1.8B E1b (MPS, batch size 16) | 43.78 | 56.63 |

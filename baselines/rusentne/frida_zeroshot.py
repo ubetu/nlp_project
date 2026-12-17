@@ -28,18 +28,28 @@ QUESTION = {
         "positive": "Положительная оценка или польза для сущности",
     },
 }
+E1_RULES = (
+    "Определи, кто кого оценивает. Учитывай мнение автора, цитируемых лиц "
+    "и отношение, выраженное через действия и реакции. "
+    "Поддержка и признание указывают на положительное отношение, "
+    "обвинение и осуждение — на отрицательное. "
+    "Само по себе мнение сущности о других или последствие события для неё "
+    "не выражает отношения к ней."
+)
 QUESTION_E1 = {
     **QUESTION,
-    "instructions": (
-        "Как в предложении относятся к сущности в <target>...</target>? "
-        "Определи, кто кого оценивает. Учитывай мнение автора, цитируемых лиц "
-        "и отношение, выраженное через действия и реакции. "
-        "Поддержка и признание указывают на положительное отношение, "
-        "обвинение и осуждение — на отрицательное. "
-        "Само по себе мнение сущности о других или последствие события для неё "
-        "не выражает отношения к ней."
-    ),
+    "instructions": "Как в предложении относятся к сущности в <target>...</target>? "
+    + E1_RULES,
 }
+QUESTION_E1B = {
+    **QUESTION,
+    "instructions": (
+        "Как в предложении относятся к сущности «{entity}», "
+        "выделенной тегами <target>...</target>? "
+    )
+    + E1_RULES,
+}
+QUESTIONS = {"e0": QUESTION, "e1": QUESTION_E1, "e1b": QUESTION_E1B}
 
 
 def request(row, question=QUESTION):
@@ -48,6 +58,10 @@ def request(row, question=QUESTION):
     if s[a:b] != row.entity:
         raise ValueError(f"Invalid span at row {row.Index}")
     marked = f"{s[:a]}<target>{s[a:b]}</target>{s[b:]}"
+    question = {
+        **question,
+        "instructions": question["instructions"].format(entity=s[a:b]),
+    }
     return {"state": marked, "questions": {"sentiment": question}}
 
 
@@ -82,9 +96,7 @@ def score_batch(model, sequences, pad_id):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--experiment", type=str.lower, choices=("e0", "e1"), default="e0"
-    )
+    parser.add_argument("--experiment", type=str.lower, choices=QUESTIONS, default="e0")
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--limit", type=int)
     parser.add_argument(
@@ -110,7 +122,7 @@ def main():
         dtype="auto",
         device=args.device,
     )
-    question = QUESTION if args.experiment == "e0" else QUESTION_E1
+    question = QUESTIONS[args.experiment]
     items = [request(row, question) for row in data.drop(columns="label").itertuples()]
     # The first request adds FRIDA's special tokens. Freeze the vocabulary
     # lookup afterwards to avoid copying 248k entries for each question.
@@ -152,10 +164,12 @@ def main():
     }
     print(json.dumps(metrics, indent=2))
     if args.limit is None:
-        directory = "frida_zeroshot" if args.experiment == "e0" else "frida_e1"
+        directory = (
+            "frida_zeroshot" if args.experiment == "e0" else f"frida_{args.experiment}"
+        )
         out = Path(__file__).parent / directory
         out.mkdir(exist_ok=True)
-        if args.experiment == "e1":
+        if args.experiment != "e0":
             config = {
                 "experiment": args.experiment,
                 "model": MODEL,
