@@ -28,20 +28,34 @@ QUESTION = {
         "positive": "Положительная оценка или польза для сущности",
     },
 }
+QUESTION_E1 = {
+    **QUESTION,
+    "instructions": (
+        "Как в предложении относятся к сущности в <target>...</target>? "
+        "Определи, кто кого оценивает. Учитывай мнение автора, цитируемых лиц "
+        "и отношение, выраженное через действия и реакции. "
+        "Поддержка и признание указывают на положительное отношение, "
+        "обвинение и осуждение — на отрицательное. "
+        "Само по себе мнение сущности о других или последствие события для неё "
+        "не выражает отношения к ней."
+    ),
+}
 
 
-def request(row):
+def request(row, question=QUESTION):
     s = row.sentence
     a, b = row.entity_pos_start_rel, row.entity_pos_end_rel
     if s[a:b] != row.entity:
         raise ValueError(f"Invalid span at row {row.Index}")
     marked = f"{s[:a]}<target>{s[a:b]}</target>{s[b:]}"
-    return {"state": marked, "questions": {"sentiment": QUESTION}}
+    return {"state": marked, "questions": {"sentiment": question}}
 
 
 def encode(decide, item):
     # Reuse the official template and candidate order from the pinned checkpoint.
-    [(inputs, [question])] = decide.decision_config.prepare_inputs(item, decide.tokenizer)
+    [(inputs, [question])] = decide.decision_config.prepare_inputs(
+        item, decide.tokenizer
+    )
     ids = inputs["input_ids"][0]
     _, prefix_end, *ends = inputs["marks"].tolist()
     options = {}
@@ -68,6 +82,9 @@ def score_batch(model, sequences, pad_id):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--experiment", type=str.lower, choices=("e0", "e1"), default="e0"
+    )
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--limit", type=int)
     parser.add_argument(
@@ -93,7 +110,8 @@ def main():
         dtype="auto",
         device=args.device,
     )
-    items = [request(row) for row in data.drop(columns="label").itertuples()]
+    question = QUESTION if args.experiment == "e0" else QUESTION_E1
+    items = [request(row, question) for row in data.drop(columns="label").itertuples()]
     # The first request adds FRIDA's special tokens. Freeze the vocabulary
     # lookup afterwards to avoid copying 248k entries for each question.
     encoded = [encode(decide, items[0])]
@@ -134,8 +152,22 @@ def main():
     }
     print(json.dumps(metrics, indent=2))
     if args.limit is None:
-        out = Path(__file__).parent / "frida_zeroshot"
+        directory = "frida_zeroshot" if args.experiment == "e0" else "frida_e1"
+        out = Path(__file__).parent / directory
         out.mkdir(exist_ok=True)
+        if args.experiment == "e1":
+            config = {
+                "experiment": args.experiment,
+                "model": MODEL,
+                "revision": REVISION,
+                "device": args.device,
+                "dtype": str(decide.model.dtype),
+                "batch_size": args.batch_size,
+                "question": question,
+            }
+            (out / "config.json").write_text(
+                json.dumps(config, indent=2, ensure_ascii=False) + "\n"
+            )
         result.to_csv(out / "validation.tsv", sep="\t", index_label="row_id")
         (out / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
 
