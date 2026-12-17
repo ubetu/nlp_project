@@ -1,2 +1,16 @@
 __pycache__/
 .venv/
+
+*.pt
+*.pth
+*.bin
+*.safetensors
+
+# Virtual environments & weights
+venv/
+.venv/
+__pycache__/
+*.pt
+*.pth
+*.bin
+*.safetensors

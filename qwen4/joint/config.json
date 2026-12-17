@@ -1,0 +1,12 @@
+{
+  "model": "ai-sage/Giga-Embeddings-instruct-3B-0826",
+  "revision": "b71168088212f0a13688514e4fc288a86106c4e4",
+  "prompts_sha256": "226ae745b93d17a2b1a008563ff468773c9a3e98107179f182606b099d77ef51",
+  "generator": "qwen4",
+  "effort": "high",
+  "workers": 16,
+  "budgets": [
+    256,
+    384
+  ]
+}

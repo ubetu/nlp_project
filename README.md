@@ -3,7 +3,10 @@
 ## Файлы RuSentNE
 
 Данные и бейзлайн взяты из [официального репозитория RuSentNE-2023](https://github.com/dialogue-evaluation/RuSentNE-evaluation).
-TODO: добавиить прошлые лучшие техники и их результаты
+
+[Текущий конкурс на CodaBench](https://www.codabench.org/competitions/18623/) · [Анализ решений и метрик](ANALYSIS.md) · [Статья организаторов](RuSentNE-2023.pdf)
+
+Проверить метрики из архива бейзлайна и пересечения выборок можно из корня проекта командой `uv run python scripts/check_rusentne.py`.
 
 | Файл в `data/rusentne/` | Строк | Назначение |
 |---|---:|---|
